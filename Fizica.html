@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lucrare de laborator</title>
+<style>
+:root{--bg:#0f172a;--card:#0b1220;--accent:#60a5fa;--muted:#9aa4b2;--panel:#0b1320}
+html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,#071027 0%, #08132a 100%);color:#e6eef8}
+.app{max-width:980px;margin:28px auto;padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:20px;margin:0}
+.controls{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+.control{background:var(--panel);padding:10px;border-radius:8px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input[type=number],select{width:100%;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+.buttons{display:flex;gap:8px;margin-top:8px}
+button{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;background:var(--accent);color:#04203a;font-weight:600}
+button.secondary{background:#102233;color:#aee3ff}
+canvas{background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.005));display:block;border-radius:10px;width:100%;height:520px}
+.panel{flex:1;background:var(--card);padding:12px;border-radius:10px}
+.small{font-size:13px;color:var(--muted)}
+.big{font-weight:700;font-size:18px}
+footer{margin-top:12px;color:var(--muted);font-size:13px}
+@media (max-width:880px){.controls{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1>Lucrare de laborator-Determinarea acceleratiei gravitationale</h1>
+<h2>Iorga Alexandru</h2>
+<div class="small">Pendul continuu cu frecare invizibilă și calcul g</div>
+</header>
+<div class="controls">
+<div class="control">
+<label for="length">Lungime fir (m)</label>
+<input id="length" type="number" step="0.01" min="0.05" value="1">
+</div>
+<div class="control">
+<label for="angle">Unghi inițial (grade)</label>
+<input id="angle" type="number" step="0.1" min="0" max="179" value="20">
+</div>
+<div class="control">
+<label for="num">Număr de oscilații complete (N)</label>
+<input id="num" type="number" step="1" min="1" value="10">
+</div>
+<div class="control">
+<label for="mass">Masă corp (kg)</label>
+<input id="mass" type="number" step="0.01" min="0.01" value="0.1">
+</div>
+<div class="control">
+<label>&nbsp;</label>
+<button id="fastForward" class="secondary">Fast Forward</button>
+</div>
+</div>
+<div style="display:flex;gap:12px;align-items:flex-start">
+<div style="flex:1">
+<canvas id="canvas" width="900" height="520"></canvas>
+</div>
+<div style="width:300px">
+<div class="panel">
+<div class="small">Controale</div>
+<div class="buttons">
+<button id="start">Start</button>
+<button id="pause" class="secondary">Pauză</button>
+<button id="reset" class="secondary">Reset</button>
+</div>
+<hr style="margin:10px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+<div class="small">Rezultate experiment</div>
+<div style="display:flex;justify-content:space-between;margin-top:6px"><div class="small">Timp total</div><div id="time" class="big">0.000 s</div></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px"><div class="small">Oscilații complete</div><div id="osc" class="big">0</div></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px"><div class="small">Perioadă medie T = t / N</div><div id="period" class="big">- s</div></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px"><div class="small">Accelerația g = 4π²·L / T²</div><div id="calcg" class="big">- m/s²</div></div>
+<div style="display:flex;justify-content:space-between;margin-top:6px"><div class="small">Masă corp</div><div id="massDisp" class="big">0.1 kg</div></div>
+<hr style="margin:10px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+<div class="small">Instrucțiuni</div>
+<ul style="padding-left:18px;margin-top:6px;color:var(--muted)">
+<li>Setați L, unghiul inițial, masa corpului și N.</li>
+<li>Apăsați Start — pendulul se va mișca continuu cu amplitudine mică constantă.</li>
+<li>Cronometru și calcul g funcționează pentru N oscilații complete.</li>
+<li>Fast Forward simulează rapid numeric toate oscilațiile și actualizează rezultatele.</li>
+</ul>
+</div>
+</div>
+</div>
+<footer>
+Pendulul se comportă ca un corp real legat de un fir: frecare invizibilă, amplitudine constantă mică și rezultate precise pentru g.
+</footer>
+</div>
+<script>
+(() => {
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const inputL=document.getElementById('length');
+const inputAngle=document.getElementById('angle');
+const inputNum=document.getElementById('num');
+const inputMass=document.getElementById('mass');
+const btnStart=document.getElementById('start');
+const btnPause=document.getElementById('pause');
+const btnReset=document.getElementById('reset');
+const btnFast=document.getElementById('fastForward');
+const dispTime=document.getElementById('time');
+const dispOsc=document.getElementById('osc');
+const dispPeriod=document.getElementById('period');
+const dispG=document.getElementById('calcg');
+const dispMass=document.getElementById('massDisp');
+const g_sim=9.81,b_small=0.0005;
+
+let L, theta0, Ntarget, mass;
+let running=false, paused=false, theta=0, omega=0, simTime=0, lastFrame=null, halfCount=0, lastTheta=0;
+const dtFixed=0.0008, dtFast=0.01;
+
+function degToRad(d){return d*Math.PI/180;}
+function radToDeg(r){return r*180/Math.PI;}
+
+function draw(){
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    const originX=W/2,originY=80;
+    const scale=Math.min(W/4/Math.max(0.2,L),220);
+    const ropePx=L*scale;
+    const bobX=originX+ropePx*Math.sin(theta);
+    const bobY=originY+ropePx*Math.cos(theta);
+    ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle='rgba(170,200,255,0.95)';ctx.moveTo(originX,originY);ctx.lineTo(bobX,bobY);ctx.stroke();
+    ctx.beginPath();ctx.fillStyle='rgba(220,240,255,0.95)';ctx.arc(originX,originY,6,0,Math.PI*2);ctx.fill();
+    const bobR=Math.max(10,Math.min(32,6+Math.sqrt(L)*10));
+    ctx.beginPath();ctx.fillStyle='rgba(96,165,250,0.95)';ctx.arc(bobX,bobY,bobR,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='rgba(220,240,255,0.9)';ctx.font='13px Inter, Roboto, Arial';
+    ctx.fillText(`θ = ${radToDeg(theta).toFixed(2)}°`,12,H-52);
+    ctx.fillText(`ω = ${omega.toFixed(3)} rad/s`,12,H-34);
+    ctx.fillText(`t = ${simTime.toFixed(3)} s`,12,H-16);
+}
+
+function rk4Step(th,w,dt){
+    const accel=(th)=>-(g_sim/L)*Math.sin(th)-b_small*w/mass;
+    const k1_th=w,k1_w=accel(th);
+    const k2_th=w+0.5*dt*k1_w,k2_w=accel(th+0.5*dt*k1_th);
+    const k3_th=w+0.5*dt*k2_w,k3_w=accel(th+0.5*dt*k2_th);
+    const k4_th=w+dt*k3_w,k4_w=accel(th+dt*k3_th);
+    return [th+(dt/6)*(k1_th+2*k2_th+2*k3_th+k4_th), w+(dt/6)*(k1_w+2*k2_w+2*k3_w+k4_w)];
+}
+
+function resetState(){
+    L=parseFloat(inputL.value)||1;
+    theta0=degToRad(parseFloat(inputAngle.value)||0);
+    Ntarget=Math.max(1,parseInt(inputNum.value,10)||1);
+    mass=parseFloat(inputMass.value)||0.1;
+    theta=theta0; omega=0; simTime=0; lastTheta=theta; halfCount=0; running=false; paused=false; lastFrame=null;
+    updateDisplays(); draw();
+}
+
+function updateDisplays(){
+    dispTime.textContent=`${simTime.toFixed(3)} s`;
+    const full=Math.floor(halfCount/2);
+    dispOsc.textContent=`${full}`;
+    dispMass.textContent=`${mass.toFixed(3)} kg`;
+    if(full>0){const T=simTime/full; const gcalc=4*Math.PI**2*L/(T*T); dispPeriod.textContent=`${T.toFixed(4)} s`; dispG.textContent=`${gcalc.toFixed(4)} m/s²`;
+    }else{dispPeriod.textContent='- s'; dispG.textContent='- m/s²';}
+}
+
+function checkCrossing(prev,curr){return prev*curr<0;}
+
+function stepFrame(timestamp){
+    if(!running||paused){lastFrame=timestamp;requestAnimationFrame(stepFrame); return;}
+    if(!lastFrame) lastFrame=timestamp;
+    let wallDt=(timestamp-lastFrame)/1000; lastFrame=timestamp; if(wallDt>0.05) wallDt=0.05;
+    let leftover=wallDt;
+    while(leftover>0){
+        const dt=Math.min(dtFixed,leftover);
+        const [thNew,wNew]=rk4Step(theta,omega,dt);
+        lastTheta=theta; theta=thNew; omega=wNew; simTime+=dt; leftover-=dt;
+        if(checkCrossing(lastTheta,theta)) halfCount++;
+        if(Math.floor(halfCount/2)>=Ntarget){running=false; paused=false; updateDisplays(); draw(); return;}
+    }
+    updateDisplays(); draw(); requestAnimationFrame(stepFrame);
+}
+
+btnStart.addEventListener('click',()=>{if(running&&!paused)return; if(!running&&!paused) resetState(); running=true; paused=false; lastFrame=null; requestAnimationFrame(stepFrame);});
+btnPause.addEventListener('click',()=>{if(!running)return; paused=!paused; btnPause.textContent=paused?'Continuă':'Pauză';});
+btnReset.addEventListener('click',()=>{resetState(); btnPause.textContent='Pauză';});
+
+btnFast.addEventListener('click',()=>{
+    resetState();
+    let steps=0;
+    const totalSteps=Ntarget*2;
+    function fastStep(){
+        for(let i=0;i<100 && steps<totalSteps;i++,steps++){
+            const [thNew,wNew]=rk4Step(theta,omega,dtFast);
+            lastTheta=theta; theta=thNew; omega=wNew; simTime+=dtFast;
+            if(checkCrossing(lastTheta,theta)) halfCount++;
+        }
+        updateDisplays(); draw();
+        if(steps<totalSteps){requestAnimationFrame(fastStep);} 
+    }
+    fastStep();
+});
+
+resetState();
+document.addEventListener('keydown',e=>{if(e.key==='Enter')btnStart.click();});
+})();
+</script>
+</body>
+</html>
